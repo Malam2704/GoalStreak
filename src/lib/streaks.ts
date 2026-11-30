@@ -24,3 +24,19 @@ export function bestStreak(doneDays: Set<string>) {
   }
   return best
 }
+
+// Share of days done in the last `days` days (including today), from 0 to 1.
+// A habit you started 3 days ago is only judged on those 3 days.
+export function completionRate(doneDays: Set<string>, today: string, days: number, startedOn: string) {
+  const earliestDone = [...doneDays].sort()[0] ?? startedOn
+  const start = [startedOn, earliestDone].sort()[0]
+  let total = 0
+  let done = 0
+  for (let i = 0; i < days; i++) {
+    const day = addDays(today, -i)
+    if (day < start) break
+    total++
+    if (doneDays.has(day)) done++
+  }
+  return total === 0 ? 0 : done / total
+}

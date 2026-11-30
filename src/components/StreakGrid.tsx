@@ -34,7 +34,7 @@ export default function StreakGrid({ color, doneDays, today, onToggle }: Props) 
             <button
               key={day}
               type="button"
-              className={`cell${doneDays.has(day) ? ' done' : ''}${day === today ? ' today' : ''}`}
+              className={`cell${doneDays.has(day) ? ' done' : ''}${day === today ? ' is-today' : ''}`}
               title={`${formatDay(day)}: ${doneDays.has(day) ? 'done' : 'not done'}`}
               aria-label={`${formatDay(day)}, ${doneDays.has(day) ? 'done' : 'not done'}`}
               aria-pressed={doneDays.has(day)}

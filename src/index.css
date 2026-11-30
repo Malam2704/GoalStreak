@@ -1,13 +1,24 @@
+/*
+  Design notes
+  - One accent color per habit; everything else is neutral gray.
+  - Spacing comes from a 4px scale (8, 12, 16, 24, 32, 48).
+  - Big tap targets (56px circle) so checking off works one-handed.
+*/
+
 :root {
-  --bg: #f6f7f9;
+  --bg: #f7f7f8;
   --card: #ffffff;
   --text: #111827;
   --muted: #6b7280;
+  --faint: #9ca3af;
   --line: #e5e7eb;
-  --empty: #ebedf0;
+  --empty: #ececef;
   --primary: #16a34a;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.4;
   color: var(--text);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
@@ -19,39 +30,52 @@
     --card: #161b22;
     --text: #e6edf3;
     --muted: #8b949e;
+    --faint: #6e7681;
     --line: #30363d;
     --empty: #21262d;
+    --shadow: none;
   }
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
+h1, h2, p, dl, dd { margin: 0; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .page {
-  max-width: 720px;
+  max-width: 880px;
   margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top)) 16px 48px;
+  padding: max(24px, env(safe-area-inset-top)) 16px 64px;
 }
+
+/* ---------- Header ---------- */
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
-.header h1 { margin: 0; font-size: 1.5rem; }
-.header p { margin: 2px 0 0; }
+.header h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+.header p { margin-top: 4px; }
 
 .muted { color: var(--muted); }
-.small { font-size: 0.85rem; }
-.center { text-align: center; margin: 28px 0; }
+.small { font-size: 0.875rem; }
+.center { text-align: center; margin: 32px 0; }
+.label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.section-title { font-size: 1rem; margin: 40px 0 12px; }
 
 .pill {
-  padding: 4px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   font-size: 0.8rem;
@@ -59,7 +83,7 @@ button { cursor: pointer; }
 }
 
 .primary {
-  padding: 10px 16px;
+  padding: 10px 18px;
   border: 0;
   border-radius: 10px;
   background: var(--primary);
@@ -67,7 +91,7 @@ button { cursor: pointer; }
   font-weight: 600;
   white-space: nowrap;
 }
-.primary:disabled { opacity: 0.5; cursor: default; }
+.primary:disabled { opacity: 0.45; cursor: default; }
 
 .link { border: 0; background: none; padding: 6px; color: var(--muted); text-decoration: underline; }
 .danger { color: #dc2626; }
@@ -77,31 +101,71 @@ button { cursor: pointer; }
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   margin-bottom: 16px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fee2e2;
   color: #991b1b;
 }
 
-/* ---------- Habit cards ---------- */
+/* ---------- Today summary ---------- */
 
-.habits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-
-.habit {
+.today {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 24px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.today-count { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
+.today-count span { font-size: 1rem; font-weight: 500; color: var(--muted); }
+.today-side { text-align: right; }
+.small-count { font-size: 1.5rem; }
+
+.bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--empty);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.3s;
 }
 
-.habit-row { display: flex; align-items: center; gap: 12px; }
+/* ---------- Habit cards ---------- */
+
+.habits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+.habit {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.habit-top {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
 
 /* The big tap target. */
 .check {
-  flex: none;
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: 3px solid var(--habit);
   background: transparent;
@@ -113,39 +177,30 @@ button { cursor: pointer; }
 .check:active { transform: scale(0.9); }
 .check.checked { background: var(--habit); }
 
-.habit-name {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  border: 0;
-  background: none;
-  padding: 4px 0;
-  text-align: left;
-}
-.habit-name span { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
-.habit-name small { color: var(--muted); }
+.habit-title { min-width: 0; }
+.habit-title h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+.status { margin-top: 2px; font-size: 0.9rem; color: var(--muted); }
+.status.done { color: var(--habit); font-weight: 600; }
 
-.streak {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-weight: 700;
-  font-size: 1.2rem;
-  color: var(--muted);
+/* Streak / 7 days / 30 days. On phones this sits on its own row. */
+.stats {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
 }
-.streak.on { color: var(--text); }
-
-.habit-details { margin-top: 12px; }
+.stats div { text-align: center; }
+.stats div + div { border-left: 1px solid var(--line); }
+.stats dt { font-size: 0.75rem; color: var(--muted); }
+.stats dd { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
 
 .habit-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-top: 6px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 
@@ -165,33 +220,34 @@ button { cursor: pointer; }
   margin-left: auto;
 }
 
-.cell {
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: var(--empty);
-}
+.cell { padding: 0; border: 0; border-radius: 3px; background: var(--empty); }
 .cell.done { background: var(--habit); }
-.cell.today { outline: 1.5px solid var(--muted); outline-offset: -1.5px; }
-.cell.done.today { outline: none; }
+.cell.is-today { outline: 1.5px solid var(--faint); outline-offset: -1.5px; }
+.cell.done.is-today { outline: none; }
 .cell.future { background: none; }
+.cell:hover { filter: brightness(0.9); }
 
 /* ---------- Add habit ---------- */
 
-.add { margin-top: 20px; }
+.add {
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
 
 .add-form { display: flex; gap: 8px; }
 .add-form input {
   flex: 1;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--card);
+  background: var(--bg);
   font-size: 16px; /* stops iPhone from zooming in */
 }
 
-.colors { display: flex; gap: 8px; margin-top: 10px; }
+.colors { display: flex; gap: 10px; margin-top: 14px; }
 .swatch { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; }
 .swatch[aria-checked='true'] { outline: 2px solid var(--text); outline-offset: 2px; }
 
@@ -199,15 +255,37 @@ button { cursor: pointer; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  font-size: 0.85rem;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .chip {
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+}
+.chip:hover { border-color: var(--faint); }
+
+/* ---------- Computer screens: roomier, stats beside the name ---------- */
+
+@media (min-width: 720px) {
+  .page { padding: 48px 32px 80px; }
+  .header { margin-bottom: 32px; }
+  .header h1 { font-size: 2rem; }
+  .today { padding: 24px 32px; }
+  .habit { padding: 28px 32px; gap: 24px; }
+  .add { padding: 24px 32px; }
+
+  .habit-top { grid-template-columns: auto 1fr auto; gap: 20px; }
+  .stats {
+    grid-column: auto;
+    grid-template-columns: repeat(3, 84px);
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .grid { --size: 12px; }
 }
