@@ -19,6 +19,7 @@ export function useHabits() {
   const [user, setUser] = useState<User | null>(null)
   const [authChecked, setAuthChecked] = useState(!supabase)
   const [data, setData] = useState<HabitData | null>(null)
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
   const [error, setError] = useState('')
 
   // 1. Who is signed in? (Supabase remembers you between visits.)
@@ -37,7 +38,6 @@ export function useHabits() {
   useEffect(() => {
     if (!authChecked) return
     let cancelled = false
-    setData(null)
 
     async function load() {
       if (!userId) return loadLocal()
@@ -46,19 +46,27 @@ export function useHabits() {
     }
 
     load()
-      .then((loaded) => !cancelled && setData(loaded))
+      .then((loaded) => {
+        if (cancelled) return
+        setData(loaded)
+        setLoadedFor(userId ?? null)
+      })
       .catch((e) => {
         if (cancelled) return
         setError(`Couldn't load from Supabase: ${e.message}`)
         setData({ habits: [], checkIns: [] })
+        setLoadedFor(userId ?? null)
       })
     return () => { cancelled = true }
   }, [authChecked, userId])
 
+  // Only show data once it belongs to whoever is signed in right now.
+  const ready = loadedFor === (userId ?? null)
+
   // 3. Signed out? Save every change to this browser.
   useEffect(() => {
-    if (data && !userId) saveLocal(data)
-  }, [data, userId])
+    if (ready && data && !userId) saveLocal(data)
+  }, [ready, data, userId])
 
   // Signed in? Save the change to Supabase. If it fails, show why and
   // reload so the screen matches what's really in the database.
@@ -66,7 +74,8 @@ export function useHabits() {
     if (!userId) return
     save().catch(async (e) => {
       setError(`Didn't save: ${e.message}`)
-      setData(await loadCloud().catch(() => null))
+      const fresh = await loadCloud().catch(() => null)
+      if (fresh) setData(fresh)
     })
   }
 
@@ -94,5 +103,5 @@ export function useHabits() {
     sync(() => setDoneCloud(checkIn, done))
   }
 
-  return { user, data, error, clearError: () => setError(''), addHabit, deleteHabit, setDone }
+  return { user, data: ready ? data : null, error, clearError: () => setError(''), addHabit, deleteHabit, setDone }
 }

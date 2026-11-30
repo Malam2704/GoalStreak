@@ -86,7 +86,7 @@ button { cursor: pointer; }
 
 /* ---------- Habit cards ---------- */
 
-.habits { display: grid; gap: 12px; }
+.habits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
 .habit {
   background: var(--card);

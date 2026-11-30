@@ -4,6 +4,7 @@ import HabitCard from './components/HabitCard'
 import { supabase, signInWithGoogle, signOut } from './lib/supabase'
 import { useHabits } from './lib/useHabits'
 import { useToday } from './lib/useToday'
+import { fromKey } from './lib/dates'
 
 export default function App() {
   const { user, data, error, clearError, addHabit, deleteHabit, setDone } = useHabits()
@@ -28,7 +29,7 @@ export default function App() {
         <div>
           <h1>GoalStreak</h1>
           <p className="muted">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {fromKey(today).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             {habits.length > 0 && ` · ${doneCount}/${habits.length} done`}
           </p>
         </div>
