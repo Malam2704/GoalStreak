@@ -10,14 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/material": "^9.2.0",
-    "@mui/x-date-pickers": "^9.9.0",
     "@supabase/supabase-js": "^2.110.7",
-    "dayjs": "^1.11.21",
     "react": "^19.2.0",
-    "react-activity-calendar": "^3.2.1",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {

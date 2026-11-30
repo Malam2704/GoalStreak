@@ -1,9 +1,213 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
-:root { font-family: 'DM Sans', system-ui, sans-serif; color: #172033; background: #f5f7fb; font-synthesis: none; text-rendering: optimizeLegibility; }
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --empty: #ebedf0;
+  --primary: #16a34a;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --line: #30363d;
+    --empty: #21262d;
+  }
+}
+
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; }
-body { margin: 0; min-height: 100vh; }
-button, input, select { font: inherit; }
+body { margin: 0; }
+button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #bfdbfe; outline-offset: 2px; }
-#root { min-height: 100vh; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 16px 48px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.header h1 { margin: 0; font-size: 1.5rem; }
+.header p { margin: 2px 0 0; }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.center { text-align: center; margin: 28px 0; }
+
+.pill {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.primary {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.primary:disabled { opacity: 0.5; cursor: default; }
+
+.link { border: 0; background: none; padding: 6px; color: var(--muted); text-decoration: underline; }
+.danger { color: #dc2626; }
+
+.error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* ---------- Habit cards ---------- */
+
+.habits { display: grid; gap: 12px; }
+
+.habit {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.habit-row { display: flex; align-items: center; gap: 12px; }
+
+/* The big tap target. */
+.check {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid var(--habit);
+  background: transparent;
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  transition: transform 0.1s, background 0.15s;
+}
+.check:active { transform: scale(0.9); }
+.check.checked { background: var(--habit); }
+
+.habit-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  text-align: left;
+}
+.habit-name span { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.habit-name small { color: var(--muted); }
+
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+.streak.on { color: var(--text); }
+
+.habit-details { margin-top: 12px; }
+
+.habit-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---------- GitHub-style grid ---------- */
+
+.grid-scroll { overflow-x: auto; scrollbar-width: none; }
+.grid-scroll::-webkit-scrollbar { display: none; }
+
+.grid {
+  --size: 11px;
+  display: grid;
+  grid-template-rows: repeat(7, var(--size));
+  grid-auto-flow: column;
+  grid-auto-columns: var(--size);
+  gap: 3px;
+  width: max-content;
+  margin-left: auto;
+}
+
+.cell {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--empty);
+}
+.cell.done { background: var(--habit); }
+.cell.today { outline: 1.5px solid var(--muted); outline-offset: -1.5px; }
+.cell.done.today { outline: none; }
+.cell.future { background: none; }
+
+/* ---------- Add habit ---------- */
+
+.add { margin-top: 20px; }
+
+.add-form { display: flex; gap: 8px; }
+.add-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 16px; /* stops iPhone from zooming in */
+}
+
+.colors { display: flex; gap: 8px; margin-top: 10px; }
+.swatch { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; }
+.swatch[aria-checked='true'] { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.chip {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.85rem;
+}

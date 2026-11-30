@@ -65,3 +65,15 @@ create policy "check_ins_update_own" on public.check_ins
   with check ((select auth.uid()) = user_id);
 create policy "check_ins_delete_own" on public.check_ins
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Easy-to-read view for the Supabase Table Editor: one row per day you did
+-- a habit, with the habit's name instead of an id.
+-- security_invoker = true means it follows the same "only your rows" rules.
+create or replace view public.habit_log
+with (security_invoker = true) as
+select h.name as habit, c.date, c.user_id
+from public.check_ins c
+join public.habits h on h.id = c.habit_id
+order by c.date desc, h.name;
+
+grant select on public.habit_log to authenticated;

@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import type { CheckIn, Habit, HabitData } from '../types'
+import { supabase } from './supabase'
+import {
+  addHabitCloud,
+  deleteHabitCloud,
+  loadCloud,
+  loadLocal,
+  moveLocalDataToCloud,
+  saveLocal,
+  setDoneCloud,
+} from './storage'
+import { todayKey } from './dates'
+
+// The one place the app's state lives. Screens call these functions;
+// they update the screen instantly, then save in the background.
+export function useHabits() {
+  const [user, setUser] = useState<User | null>(null)
+  const [authChecked, setAuthChecked] = useState(!supabase)
+  const [data, setData] = useState<HabitData | null>(null)
+  const [error, setError] = useState('')
+
+  // 1. Who is signed in? (Supabase remembers you between visits.)
+  useEffect(() => {
+    if (!supabase) return
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const signedIn = session?.user && !session.user.is_anonymous ? session.user : null
+      setUser((current) => (current?.id === signedIn?.id ? current : signedIn))
+      setAuthChecked(true)
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  // 2. Load data from the right place whenever the signed-in user changes.
+  const userId = user?.id
+  useEffect(() => {
+    if (!authChecked) return
+    let cancelled = false
+    setData(null)
+
+    async function load() {
+      if (!userId) return loadLocal()
+      await moveLocalDataToCloud()
+      return loadCloud()
+    }
+
+    load()
+      .then((loaded) => !cancelled && setData(loaded))
+      .catch((e) => {
+        if (cancelled) return
+        setError(`Couldn't load from Supabase: ${e.message}`)
+        setData({ habits: [], checkIns: [] })
+      })
+    return () => { cancelled = true }
+  }, [authChecked, userId])
+
+  // 3. Signed out? Save every change to this browser.
+  useEffect(() => {
+    if (data && !userId) saveLocal(data)
+  }, [data, userId])
+
+  // Signed in? Save the change to Supabase. If it fails, show why and
+  // reload so the screen matches what's really in the database.
+  function sync(save: () => Promise<void>) {
+    if (!userId) return
+    save().catch(async (e) => {
+      setError(`Didn't save: ${e.message}`)
+      setData(await loadCloud().catch(() => null))
+    })
+  }
+
+  function addHabit(name: string, color: string) {
+    const habit: Habit = { id: crypto.randomUUID(), name, color, createdAt: todayKey() }
+    setData((d) => d && { ...d, habits: [...d.habits, habit] })
+    sync(() => addHabitCloud(habit))
+  }
+
+  function deleteHabit(habitId: string) {
+    setData((d) => d && {
+      habits: d.habits.filter((h) => h.id !== habitId),
+      checkIns: d.checkIns.filter((c) => c.habitId !== habitId),
+    })
+    sync(() => deleteHabitCloud(habitId))
+  }
+
+  function setDone(habitId: string, date: string, done: boolean) {
+    const checkIn: CheckIn = { habitId, date }
+    setData((d) => {
+      if (!d) return d
+      const others = d.checkIns.filter((c) => c.habitId !== habitId || c.date !== date)
+      return { ...d, checkIns: done ? [...others, checkIn] : others }
+    })
+    sync(() => setDoneCloud(checkIn, done))
+  }
+
+  return { user, data, error, clearError: () => setError(''), addHabit, deleteHabit, setDone }
+}
