@@ -76,4 +76,5 @@ from public.check_ins c
 join public.habits h on h.id = c.habit_id
 order by c.date desc, h.name;
 
+revoke all on public.habit_log from anon;
 grant select on public.habit_log to authenticated;
