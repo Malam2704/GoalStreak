@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import type { CheckIn, Habit, HabitData } from '../types'
-import { supabase } from './supabase'
+import { NOT_INVITED, signInError, supabase } from './supabase'
 import {
   addHabitCloud,
   deleteHabitCloud,
@@ -20,7 +20,7 @@ export function useHabits() {
   const [authChecked, setAuthChecked] = useState(!supabase)
   const [data, setData] = useState<HabitData | null>(null)
   const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(signInError)
 
   // 1. Who is signed in? (Supabase remembers you between visits.)
   useEffect(() => {
@@ -73,7 +73,8 @@ export function useHabits() {
   function sync(save: () => Promise<void>) {
     if (!userId) return
     save().catch(async (e) => {
-      setError(`Didn't save: ${e.message}`)
+      // Row Level Security refuses writes from people not on the invite list.
+      setError(/row-level security/i.test(e.message) ? NOT_INVITED : `Didn't save: ${e.message}`)
       const fresh = await loadCloud().catch(() => null)
       if (fresh) setData(fresh)
     })

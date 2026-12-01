@@ -16,7 +16,7 @@ GitHub commit streak. Works in any browser on your phone or computer.
 | `src/lib/supabase.ts` | Connects to Supabase and Google sign-in |
 | `src/lib/streaks.ts` | Counts current and best streaks |
 | `src/lib/dates.ts`, `useToday.ts` | "YYYY-MM-DD" dates in your time zone |
-| `supabase/schema.sql` | The database tables (run once in Supabase) |
+| `supabase/schema.sql` | The database: tables, invite list, access rules (run once in Supabase) |
 
 Stack: **React + TypeScript**, built with **Vite**, data in **Supabase**
 (a hosted Postgres database), sign-in with **Google**, hosted on **Vercel**.
@@ -34,6 +34,21 @@ To look at it: Supabase dashboard → **Table Editor** → `check_ins`, or open 
 
 Each row has a `user_id`, and Row Level Security means a signed-in user can only
 ever read or change their own rows.
+
+## Invite-only (who can use it)
+
+GoalStreak is for a small group (family and friends). Only emails in the
+`allowed_emails` table can sign up or save anything.
+
+- **Invite someone:** Supabase → **Table Editor** → `allowed_emails` →
+  **Insert row** → their Google email in lowercase (add a `note` like "Mom").
+  Then send them the app link.
+- **Remove someone:** delete their row. They can no longer read or save data.
+  To also delete their account and history: **Authentication → Users** →
+  delete the user.
+
+Anyone not on the list who tries to sign in sees "That email isn't on the
+GoalStreak invite list." The app itself can't read or change the list.
 
 Not signed in (or Supabase not set up)? Data stays in that browser only. The
 first time you sign in, it's copied into your account.
