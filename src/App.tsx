@@ -28,66 +28,66 @@ export default function App() {
     0,
   ) / habits.length
 
+  const dateLine = fromKey(today).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+
   return (
     <main className="page">
-      <header className="header">
+      <header className="masthead">
         <div>
-          <h1>GoalStreak</h1>
-          <p className="muted">
-            {fromKey(today).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-          </p>
+          <p className="eyebrow">{dateLine}</p>
+          <h1>Goal<em>Streak</em></h1>
         </div>
 
         {!supabase ? (
-          <span className="pill">This device only</span>
+          <span className="eyebrow">This device only</span>
         ) : user ? (
-          <button type="button" className="link" onClick={() => void signOut()} title={user.email}>
+          <button type="button" className="text-button quiet" onClick={() => void signOut()} title={user.email}>
             Sign out
           </button>
         ) : (
-          <button type="button" className="primary" onClick={() => signInWithGoogle().catch((e) => alert(e.message))}>
+          <button type="button" className="ink-button" onClick={() => signInWithGoogle().catch((e) => alert(e.message))}>
             Sign in to sync
           </button>
         )}
       </header>
 
       {error && (
-        <div className="error" role="alert">
-          {error}
-          <button type="button" className="link" onClick={clearError}>Dismiss</button>
+        <div className="notice" role="alert">
+          <span>{error}</span>
+          <button type="button" className="text-button" onClick={clearError}>Dismiss</button>
         </div>
       )}
 
       {!data ? (
-        <p className="muted center">Loading…</p>
+        <p className="empty">Loading…</p>
       ) : (
         <>
           {habits.length > 0 && (
-            <section className="today" aria-label="Today's progress">
-              <div>
-                <p className="label">Today</p>
-                <p className="today-count">
-                  {doneCount} <span>of {habits.length} done</span>
-                </p>
-              </div>
-              <div className="today-side">
-                <p className="label">Last 7 days</p>
-                <p className="today-count small-count">{Math.round(weekRate * 100)}%</p>
-              </div>
-              <div className="bar" role="progressbar" aria-valuenow={doneCount} aria-valuemax={habits.length}>
+            <section className="summary" aria-label="Today's progress">
+              <p className="summary-line">
+                {doneCount === habits.length
+                  ? <>Every habit kept today.</>
+                  : <><span className="figure">{doneCount}</span> of <span className="figure">{habits.length}</span> kept today.</>}
+                {' '}
+                <span className="summary-aside">
+                  <span className="figure">{Math.round(weekRate * 100)}%</span> over the last seven days.
+                </span>
+              </p>
+              <div className="rule-progress" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={habits.length}>
                 <span style={{ width: `${(doneCount / habits.length) * 100}%` }} />
               </div>
             </section>
           )}
 
           {habits.length === 0 && (
-            <p className="muted center">Add a habit below. Then just tap the circle each day you do it.</p>
+            <p className="empty">Nothing tracked yet. Add a habit below, then tap its circle each day you do it.</p>
           )}
 
           <div className="habits">
-            {habits.map((habit) => (
+            {habits.map((habit, i) => (
               <HabitCard
                 key={habit.id}
+                index={i}
                 habit={habit}
                 today={today}
                 doneDays={doneDaysByHabit.get(habit.id) ?? new Set()}
@@ -97,11 +97,10 @@ export default function App() {
             ))}
           </div>
 
-          <h2 className="section-title">Add a habit</h2>
           <AddHabit existing={habits.map((h) => h.name)} onAdd={addHabit} />
 
           {supabase && !user && habits.length > 0 && (
-            <p className="muted center small">
+            <p className="empty small">
               Saved on this device. Sign in to see it on your phone and computer.
             </p>
           )}

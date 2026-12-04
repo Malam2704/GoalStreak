@@ -1,216 +1,262 @@
 /*
-  Design notes
-  - One accent color per habit; everything else is neutral gray.
-  - Spacing comes from a 4px scale (8, 12, 16, 24, 32, 48).
-  - Big tap targets (56px circle) so checking off works one-handed.
+  GoalStreak, "paper ledger" design
+
+  - Type: Newsreader (an editorial serif) for words, IBM Plex Mono for numbers
+    and labels. No system/Inter look.
+  - Color: warm paper and ink. Each habit gets one muted ink tone; nothing else
+    competes with it.
+  - Structure: hairline rules between rows, like a notebook. No floating cards,
+    no drop shadows, no gradients.
+  - Motion: one quiet staggered fade-in on load, plus the check filling in.
 */
 
 :root {
-  --bg: #f7f7f8;
-  --card: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --faint: #9ca3af;
-  --line: #e5e7eb;
-  --empty: #ececef;
-  --primary: #16a34a;
-  --radius: 16px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+  --paper: #f3efe6;
+  --paper-raised: #f8f5ee;
+  --ink: #1c1a16;
+  --ink-soft: #57524a;
+  --ink-faint: #8c857a;
+  --rule: #d9d2c4;
+  --cell: #e5dfd2;
+  --danger: #8c2f39;
+
+  --serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.4;
-  color: var(--text);
-  background: var(--bg);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  font-optical-sizing: auto;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --faint: #6e7681;
-    --line: #30363d;
-    --empty: #21262d;
-    --shadow: none;
+    --paper: #15130f;
+    --paper-raised: #1c1a15;
+    --ink: #ece6d8;
+    --ink-soft: #b3ab9b;
+    --ink-faint: #7d766a;
+    --rule: #33302a;
+    --cell: #26231e;
+    --danger: #d9838c;
   }
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; min-height: 100vh; }
 h1, h2, p, dl, dd { margin: 0; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+
+/* Faint paper grain, so the background isn't a flat digital fill. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 
 .page {
-  max-width: 880px;
+  position: relative;
+  max-width: 820px;
   margin: 0 auto;
-  padding: max(24px, env(safe-area-inset-top)) 16px 64px;
+  padding: max(28px, env(safe-area-inset-top)) 20px 72px;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Small shared pieces ---------- */
 
-.header {
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.ink-button {
+  padding: 9px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.ink-button:disabled { opacity: 0.3; cursor: default; }
+
+.text-button {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s;
+}
+.text-button:hover { text-decoration-color: currentColor; }
+.text-button.quiet { color: var(--ink-faint); font-size: 0.85rem; }
+.text-button.quiet:hover { color: var(--danger); }
+
+.empty { margin: 40px 0; color: var(--ink-soft); font-style: italic; text-align: center; }
+.small { font-size: 0.85rem; }
+
+.notice {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 0;
+  margin-bottom: 24px;
+  border-top: 1px solid var(--danger);
+  border-bottom: 1px solid var(--danger);
+  color: var(--danger);
+  font-style: italic;
+}
+
+/* ---------- Masthead ---------- */
+
+.masthead {
+  display: flex;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ink);
 }
-.header h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
-.header p { margin-top: 4px; }
-
-.muted { color: var(--muted); }
-.small { font-size: 0.875rem; }
-.center { text-align: center; margin: 32px 0; }
-.label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+.masthead h1 {
+  margin-top: 6px;
+  font-size: clamp(2.4rem, 9vw, 3.6rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
 }
-.section-title { font-size: 1rem; margin: 40px 0 12px; }
+.masthead h1 em { font-weight: 300; }
 
-.pill {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
+/* ---------- Today summary: a sentence, not a dashboard tile ---------- */
 
-.primary {
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--primary);
-  color: #fff;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.primary:disabled { opacity: 0.45; cursor: default; }
+.summary { padding: 22px 0 0; }
+.summary-line { font-size: 1.35rem; line-height: 1.35; font-weight: 400; }
+.summary-aside { color: var(--ink-soft); font-style: italic; }
+.figure { font-family: var(--mono); font-size: 0.82em; font-style: normal; font-feature-settings: 'tnum'; }
 
-.link { border: 0; background: none; padding: 6px; color: var(--muted); text-decoration: underline; }
-.danger { color: #dc2626; }
-
-.error {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  border-radius: 12px;
-  background: #fee2e2;
-  color: #991b1b;
+.rule-progress { position: relative; height: 1px; margin-top: 18px; background: var(--rule); }
+.rule-progress span {
+  position: absolute;
+  inset: -1px auto -1px 0;
+  background: var(--ink);
+  transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* ---------- Today summary ---------- */
+/* ---------- Habits: ledger rows ---------- */
 
-.today {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px 24px;
-  padding: 20px 24px;
-  margin-bottom: 24px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+/* --habit is the saved color; --tone is how it's shown (lifted in dark mode). */
+.habit, .grid { --tone: var(--habit); }
+@media (prefers-color-scheme: dark) {
+  .habit, .grid { --tone: color-mix(in oklab, var(--habit) 62%, #ece6d8); }
 }
-.today-count { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
-.today-count span { font-size: 1rem; font-weight: 500; color: var(--muted); }
-.today-side { text-align: right; }
-.small-count { font-size: 1.5rem; }
-
-.bar {
-  grid-column: 1 / -1;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--empty);
-  overflow: hidden;
-}
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--primary);
-  transition: width 0.3s;
-}
-
-/* ---------- Habit cards ---------- */
-
-.habits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 .habit {
   display: grid;
-  gap: 20px;
-  padding: 20px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  gap: 18px;
+  padding: 26px 0 20px;
+  border-bottom: 1px solid var(--rule);
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
 }
 
 .habit-top {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
-/* The big tap target. */
+/* The tap target: a fine ink ring that fills with the habit's color. */
 .check {
-  width: 56px;
-  height: 56px;
+  position: relative;
+  width: 54px;
+  height: 54px;
+  padding: 0;
   border-radius: 50%;
-  border: 3px solid var(--habit);
+  border: 1.5px solid var(--tone);
   background: transparent;
-  color: #fff;
-  font-size: 1.6rem;
-  font-weight: 700;
-  transition: transform 0.1s, background 0.15s;
+  transition: background 0.25s, transform 0.1s;
 }
-.check:active { transform: scale(0.9); }
-.check.checked { background: var(--habit); }
+.check:active { transform: scale(0.92); }
+.check svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.3s ease-out 0.08s;
+}
+.check.checked { background: var(--tone); }
+.check.checked svg { stroke-dashoffset: 0; }
+.check:not(.checked):hover { background: color-mix(in srgb, var(--tone) 10%, transparent); }
 
 .habit-title { min-width: 0; }
-.habit-title h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
-.status { margin-top: 2px; font-size: 0.9rem; color: var(--muted); }
-.status.done { color: var(--habit); font-weight: 600; }
+.ordinal { font-family: var(--mono); font-size: 0.68rem; color: var(--tone); letter-spacing: 0.08em; }
+.habit-title h2 {
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.status { margin-top: 2px; font-size: 0.95rem; font-style: italic; color: var(--ink-soft); }
 
-/* Streak / 7 days / 30 days. On phones this sits on its own row. */
+/* Streak / 7 days / 30 days. Own row on phones, beside the name on computers. */
 .stats {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--line);
-  padding-top: 16px;
 }
-.stats div { text-align: center; }
-.stats div + div { border-left: 1px solid var(--line); }
-.stats dt { font-size: 0.75rem; color: var(--muted); }
-.stats dd { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+.stats div { padding: 0 4px; }
+.stats div + div { border-left: 1px solid var(--rule); padding-left: 14px; }
+.stats dt { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
+.stats dd { margin-top: 2px; font-size: 1.7rem; font-weight: 300; line-height: 1.1; font-feature-settings: 'lnum', 'tnum'; }
+.stats small { font-size: 0.55em; color: var(--ink-faint); margin-left: 1px; }
 
 .habit-footer {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: 12px;
   font-size: 0.85rem;
-  color: var(--muted);
+  font-style: italic;
+  color: var(--ink-faint);
 }
 
-/* ---------- GitHub-style grid ---------- */
+/* ---------- Year grid ---------- */
 
 .grid-scroll { overflow-x: auto; scrollbar-width: none; }
 .grid-scroll::-webkit-scrollbar { display: none; }
 
 .grid {
-  --size: 11px;
+  --size: 10px;
   display: grid;
   grid-template-rows: repeat(7, var(--size));
   grid-auto-flow: column;
@@ -220,72 +266,68 @@ button { cursor: pointer; }
   margin-left: auto;
 }
 
-.cell { padding: 0; border: 0; border-radius: 3px; background: var(--empty); }
-.cell.done { background: var(--habit); }
-.cell.is-today { outline: 1.5px solid var(--faint); outline-offset: -1.5px; }
-.cell.done.is-today { outline: none; }
+.cell { padding: 0; border: 0; border-radius: 1.5px; background: var(--cell); transition: background 0.2s; }
+.cell.done { background: var(--tone); }
+.cell.is-today { box-shadow: inset 0 0 0 1px var(--ink-faint); }
+.cell.done.is-today { box-shadow: none; }
 .cell.future { background: none; }
-.cell:hover { filter: brightness(0.9); }
+.cell:hover { box-shadow: inset 0 0 0 1px var(--ink); }
 
-/* ---------- Add habit ---------- */
+/* ---------- New habit ---------- */
 
-.add {
-  padding: 20px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
+.add { padding-top: 40px; animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
 
-.add-form { display: flex; gap: 8px; }
+.add-form { display: flex; align-items: flex-end; gap: 16px; margin-top: 10px; }
 .add-form input {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  font-size: 16px; /* stops iPhone from zooming in */
+  padding: 6px 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1.4rem;
+  font-style: italic;
 }
+.add-form input::placeholder { color: var(--ink-faint); }
+.add-form input:focus { outline: none; border-bottom-width: 2px; padding-bottom: 7px; }
 
-.colors { display: flex; gap: 10px; margin-top: 14px; }
-.swatch { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; }
-.swatch[aria-checked='true'] { outline: 2px solid var(--text); outline-offset: 2px; }
+.colors { display: flex; gap: 12px; margin-top: 16px; }
+.swatch { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; }
+.swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
 
 .ideas {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 0.875rem;
-  color: var(--muted);
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-top: 22px;
+  font-size: 0.95rem;
 }
-.chip {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 0.875rem;
-}
-.chip:hover { border-color: var(--faint); }
+.ideas span { color: var(--ink-faint); font-style: italic; }
 
-/* ---------- Computer screens: roomier, stats beside the name ---------- */
+/* ---------- Motion ---------- */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Computer screens ---------- */
 
 @media (min-width: 720px) {
-  .page { padding: 48px 32px 80px; }
-  .header { margin-bottom: 32px; }
-  .header h1 { font-size: 2rem; }
-  .today { padding: 24px 32px; }
-  .habit { padding: 28px 32px; gap: 24px; }
-  .add { padding: 24px 32px; }
+  .page { padding: 64px 40px 96px; }
+  .masthead { padding-bottom: 22px; }
+  .summary { padding: 28px 0 0; }
+  .summary-line { font-size: 1.6rem; }
+  .habit { padding: 34px 0 24px; gap: 22px; }
 
-  .habit-top { grid-template-columns: auto 1fr auto; gap: 20px; }
-  .stats {
-    grid-column: auto;
-    grid-template-columns: repeat(3, 84px);
-    border-top: 0;
-    padding-top: 0;
-  }
+  .habit-top { grid-template-columns: auto 1fr auto; gap: 24px; }
+  .stats { grid-column: auto; grid-template-columns: repeat(3, 92px); }
 
   .grid { --size: 12px; }
 }
